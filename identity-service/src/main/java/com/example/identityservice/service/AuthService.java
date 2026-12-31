@@ -1,9 +1,11 @@
 package com.example.identityservice.service;
 
 import com.example.identityservice.model.dto.RegisterRequest;
+import com.example.identityservice.model.dto.TokenResponse;
 import com.example.identityservice.model.dto.UserResponse;
 import com.example.identityservice.model.entity.User;
 import com.example.identityservice.repository.UserRepository;
+import com.example.identityservice.security.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,6 +19,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
@@ -46,6 +49,18 @@ public class AuthService {
                 .id(savedUser.getId())
                 .username(savedUser.getUsername())
                 .role(savedUser.getRole())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public TokenResponse generateTestToken(String username) {
+        User user = userRepository.findByUsername(username.trim())
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        String token = jwtUtil.generateToken(user);
+        return TokenResponse.builder()
+                .token(token)
+                .tokenType("Bearer")
                 .build();
     }
 }
