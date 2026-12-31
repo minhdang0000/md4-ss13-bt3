@@ -1,5 +1,6 @@
 package com.example.identityservice.controller;
 
+import com.example.identityservice.model.dto.LoginRequest;
 import com.example.identityservice.model.dto.RegisterRequest;
 import com.example.identityservice.model.dto.TokenResponse;
 import com.example.identityservice.model.dto.UserResponse;
@@ -7,6 +8,7 @@ import com.example.identityservice.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -26,5 +28,16 @@ public class AuthController {
     public ResponseEntity<TokenResponse> testToken(@RequestParam String username) {
         TokenResponse response = authService.generateTestToken(username);
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<TokenResponse> login(@RequestBody LoginRequest request) {
+        TokenResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<String> handleBadCredentials(BadCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
     }
 }

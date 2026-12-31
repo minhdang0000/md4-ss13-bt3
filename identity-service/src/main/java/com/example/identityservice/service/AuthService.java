@@ -1,5 +1,6 @@
 package com.example.identityservice.service;
 
+import com.example.identityservice.model.dto.LoginRequest;
 import com.example.identityservice.model.dto.RegisterRequest;
 import com.example.identityservice.model.dto.TokenResponse;
 import com.example.identityservice.model.dto.UserResponse;
@@ -8,6 +9,7 @@ import com.example.identityservice.repository.UserRepository;
 import com.example.identityservice.security.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,4 +65,27 @@ public class AuthService {
                 .tokenType("Bearer")
                 .build();
     }
+
+    @Transactional(readOnly = true)
+    public TokenResponse login(LoginRequest request) {
+        if (request.getUsername() == null || request.getPassword() == null) {
+            throw new BadCredentialsException("Bad credentials");
+        }
+
+        User user = userRepository.findByUsername(request.getUsername().trim())
+                .orElseThrow(() -> new BadCredentialsException("Bad credentials"));
+
+        boolean isPasswordValid = passwordEncoder.matches(request.getPassword(), user.getPassword());
+        if (!isPasswordValid) {
+            throw new BadCredentialsException("Bad credentials");
+        }
+
+        String token = jwtUtil.generateToken(user);
+        return TokenResponse.builder()
+                .token(token)
+                .tokenType("Bearer")
+                .build();
+    }
+
+
 }
